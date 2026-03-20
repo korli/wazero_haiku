@@ -13,3 +13,5 @@ retract (
 )
 
 require golang.org/x/sys v0.41.0
+
+replace golang.org/x/sys => github.com/korli/sys_haiku v0.38.1-0.20260320180905-0669a52a93ba

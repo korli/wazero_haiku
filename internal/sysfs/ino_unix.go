@@ -15,7 +15,7 @@ func inoFromFileInfo(_ string, info fs.FileInfo) (sys.Inode, experimentalsys.Err
 	case *sys.Stat_t:
 		return v.Ino, 0
 	case *syscall.Stat_t:
-		return v.Ino, 0
+		return sys.Inode(v.Ino), 0
 	default:
 		return 0, 0
 	}

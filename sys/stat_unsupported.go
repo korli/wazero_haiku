@@ -1,4 +1,4 @@
-//go:build !(linux || darwin || freebsd || netbsd || openbsd || dragonfly || solaris || windows)
+//go:build !(linux || darwin || freebsd || netbsd || openbsd || dragonfly || solaris || haiku || windows)
 
 package sys
 
