@@ -367,13 +367,45 @@ func TestModule_validateTable(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "concrete ref type element with ref.func init",
+			input: &Module{
+				TypeSection:     []FunctionType{{}},
+				TableSection:    []Table{{Min: 1, Type: ValueTypeConcreteRef(0, true)}},
+				FunctionSection: []Index{0},
+				CodeSection:     []Code{codeEnd},
+				ElementSection: []ElementSegment{
+					{
+						OffsetExpr: NewConstantExpressionFromI32(0),
+						Init:       []ConstantExpression{NewConstantExpressionFromOpcode(OpcodeRefFunc, const0)},
+						Type:       ValueTypeConcreteRef(0, true),
+					},
+				},
+			},
+		},
+		{
+			name: "concrete ref type element with ref.null init",
+			input: &Module{
+				TypeSection:     []FunctionType{{}},
+				TableSection:    []Table{{Min: 1, Type: ValueTypeConcreteRef(0, true)}},
+				FunctionSection: []Index{0},
+				CodeSection:     []Code{codeEnd},
+				ElementSection: []ElementSegment{
+					{
+						OffsetExpr: NewConstantExpressionFromI32(0),
+						Init:       []ConstantExpression{NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{0x00})},
+						Type:       ValueTypeConcreteRef(0, true),
+					},
+				},
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		tc := tt
 
 		t.Run(tc.name, func(t *testing.T) {
-			_, _, _, tables, err := tc.input.AllDeclarations()
+			_, _, _, tables, _, err := tc.input.AllDeclarations()
 			require.NoError(t, err)
 
 			err = tc.input.validateTable(api.CoreFeaturesV1, tables, maxTableIndex)
@@ -454,6 +486,23 @@ func TestModule_validateTable_Errors(t *testing.T) {
 				},
 			},
 			expectedErr: "element[0].init[0] must be externref but was funcref",
+		},
+		{
+			name: "concrete ref type element with incompatible externref init",
+			input: &Module{
+				TypeSection:  []FunctionType{{}},
+				TableSection: []Table{{Type: ValueTypeConcreteRef(0, true)}},
+				ElementSection: []ElementSegment{
+					{
+						OffsetExpr: NewConstantExpressionFromOpcode(OpcodeI32Const, leb128.EncodeUint64(math.MaxUint64)),
+						Type:       ValueTypeConcreteRef(0, true),
+						Init: []ConstantExpression{
+							NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{ValueTypeExternref.Kind()}),
+						},
+					},
+				},
+			},
+			expectedErr: "element[0].init[0] must be (ref null 0) but was externref",
 		},
 		{
 			name: "constant derived element offset - decode error",
@@ -682,7 +731,7 @@ func TestModule_validateTable_Errors(t *testing.T) {
 		tc := tt
 
 		t.Run(tc.name, func(t *testing.T) {
-			_, _, _, tables, err := tc.input.AllDeclarations()
+			_, _, _, tables, _, err := tc.input.AllDeclarations()
 			require.NoError(t, err)
 			err = tc.input.validateTable(api.CoreFeaturesV1, tables, maxTableIndex)
 			require.EqualError(t, err, tc.expectedErr)
@@ -743,9 +792,9 @@ func TestModule_buildTables(t *testing.T) {
 				TableSection: []Table{{Min: 10, Type: RefTypeExternref}},
 				ElementSection: []ElementSegment{
 					{OffsetExpr: NewConstantExpressionFromI32(5), Init: []ConstantExpression{
-						NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{byte(RefTypeExternref)}),
-						NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{byte(RefTypeExternref)}),
-						NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{byte(RefTypeExternref)}),
+						NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{RefTypeExternref.Kind()}),
+						NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{RefTypeExternref.Kind()}),
+						NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{RefTypeExternref.Kind()}),
 					}}, // three null refs.
 				},
 			},
@@ -886,7 +935,7 @@ func TestModule_buildTables(t *testing.T) {
 				ElementSection: []ElementSegment{
 					{
 						OffsetExpr: NewConstantExpressionFromOpcode(OpcodeGlobalGet, []byte{0x0}),
-						Init:       []ConstantExpression{NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{byte(RefTypeExternref)}), NewConstantExpressionFromOpcode(OpcodeRefFunc, leb128.EncodeInt32(2))},
+						Init:       []ConstantExpression{NewConstantExpressionFromOpcode(OpcodeRefNull, []byte{RefTypeExternref.Kind()}), NewConstantExpressionFromOpcode(OpcodeRefFunc, leb128.EncodeInt32(2))},
 						TableIndex: 1,
 					},
 					{
